@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>MediCall 🚑</title>
+
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #e9f5ef, #cfe9df);
+            color: #222;
+        }
+
+        /* NAVBAR */
+        .navbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 60px;
+            background: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            border-radius: 12px;
+            margin: 20px;
+        }
+
+        .logo {
+            font-size: 22px;
+            font-weight: 600;
+            color: #2e7d5b;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+        }
+
+        .nav-links a {
+            margin: 0 15px;
+            text-decoration: none;
+            color: #333;
+            font-size: 14px;
+            transition: 0.3s;
+        }
+
+        .nav-links a:hover {
+            color: #2e7d5b;
+        }
+
+        .login-btn {
+            border: 1px solid #2e7d5b;
+            padding: 6px 14px;
+            border-radius: 8px;
+            color: #2e7d5b;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .login-btn:hover {
+            background: #2e7d5b;
+            color: white;
+        }
+
+        /* HERO */
+        .hero {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 80px 100px;
+        }
+
+        /* LEFT TEXT */
+        .text {
+            max-width: 600px;
+        }
+
+        .text h1 {
+            font-size: 48px;
+            font-weight: 700;
+            margin-bottom: 20px;
+            line-height: 1.3;
+        }
+
+        .text span {
+            color: #2e7d5b;
+        }
+
+        .cta-btn {
+            margin-top: 30px;
+            padding: 14px 30px;
+            border: 2px solid #2e7d5b;
+            background: transparent;
+            color: #2e7d5b;
+            font-size: 18px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .cta-btn:hover {
+            background: #2e7d5b;
+            color: white;
+            transform: translateY(-3px);
+        }
+
+        /* RIGHT IMAGE CONTAINER */
+        .hero-right {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* 🚑 AMBULANCE IMAGE FIXED */
+        .hero-img {
+            width: 520px;              /* bigger */
+            max-width: 100%;
+            transform: translateX(40px); /* push slightly right */
+            filter: drop-shadow(0 25px 40px rgba(0,0,0,0.2));
+            animation: float 3s ease-in-out infinite;
+        }
+
+        /* FLOAT ANIMATION */
+        @keyframes float {
+            0% { transform: translateY(0px) translateX(40px); }
+            50% { transform: translateY(-12px) translateX(40px); }
+            100% { transform: translateY(0px) translateX(40px); }
+        }
+
+        /* RESPONSIVE */
+        @media(max-width: 900px) {
+            .hero {
+                flex-direction: column;
+                text-align: center;
+                padding: 40px;
+            }
+
+            .hero-img {
+                width: 320px;
+                transform: none;
+                margin-top: 30px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- NAVBAR -->
+<div class="navbar">
+    <div class="logo">💚 MediCall</div>
+
+    <div class="nav-links">
+        <a href="#">How It Works</a>
+        <a href="#">For Hospitals</a>
+        <span class="login-btn" onclick="goLogin()">Login</span>
+    </div>
+</div>
+
+<!-- HERO -->
+<div class="hero">
+
+    <!-- LEFT -->
+    <div class="text">
+        <h1>
+            Fast. Reliable. Life-Saving.<br>
+            <span>Ambulance Dispatch, Redefined.</span>
+        </h1>
+
+        <button class="cta-btn" onclick="goLogin()">
+            Request Immediate Assistance
+        </button>
+    </div>
+
+    <!-- RIGHT -->
+    <div class="hero-right">
+        <img src="https://png.pngtree.com/png-clipart/20250115/original/pngtree-ambulance-illustration-with-red-cross-symbolizing-emergency-care-and-aid-medical-png-image_20181304.png"
+             class="hero-img">
+    </div>
+
+</div>
+
+<script>
+function goLogin(){
+    window.location.href = "login.html";
+}
+</script>
+
+</body>
+</html>

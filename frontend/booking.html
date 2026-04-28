@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>MediCall Dashboard</title>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css"/>
+
+<style>
+body {
+    margin:0;
+    display:flex;
+    font-family:'Poppins', sans-serif;
+    background: linear-gradient(135deg, #e9f5ef, #cfe9df);
+}
+
+/* MAP */
+#map {
+    width:65%;
+    height:100vh;
+}
+
+/* RIGHT PANEL */
+#side {
+    width:35%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+}
+
+/* CARD */
+.card {
+    width:90%;
+    max-width:380px;
+    padding:30px;
+    border-radius:24px;
+    backdrop-filter: blur(20px);
+    background: rgba(255,255,255,0.85);
+    box-shadow:0 20px 60px rgba(0,0,0,0.2);
+}
+
+/* HEADER */
+.header {
+    background:linear-gradient(135deg,#2e7d5b,#66bb8a);
+    color:white;
+    padding:16px;
+    border-radius:14px;
+    font-weight:600;
+    margin-bottom:20px;
+    text-align:center;
+}
+
+/* BOX */
+.box {
+    background:rgba(255,255,255,0.6);
+    padding:15px;
+    border-radius:12px;
+    margin-bottom:15px;
+}
+
+/* TEXT */
+.label {
+    font-size:12px;
+    color:#666;
+}
+
+.value {
+    font-size:16px;
+    font-weight:600;
+    margin-top:4px;
+}
+
+/* STATUS */
+.status {
+    text-align:center;
+    padding:8px;
+    border-radius:8px;
+    margin-top:10px;
+    background:linear-gradient(135deg,#d9f2e6,#bfe6d4);
+    color:#2e7d5b;
+    font-weight:600;
+}
+
+/* BUTTON */
+button {
+    width:100%;
+    padding:12px;
+    border:none;
+    border-radius:10px;
+    background:linear-gradient(135deg,#2e7d5b,#66bb8a);
+    color:white;
+    font-size:15px;
+    cursor:pointer;
+    margin-top:10px;
+}
+
+/* TIMER */
+#timer {
+    text-align:center;
+    margin-top:15px;
+    font-size:22px;
+    font-weight:600;
+    color:#1a0c0b;
+}
+
+/* STATS */
+.stats {
+    display:flex;
+    justify-content:space-between;
+    margin-top:10px;
+    font-size:14px;
+}
+</style>
+</head>
+
+<body>
+
+<div id="map"></div>
+
+<div id="side">
+<div class="card">
+
+<div class="header">
+ Emergency Response Active
+</div>
+
+<div class="box">
+<div class="label">Nearest Ambulance</div>
+<div id="vehicle" class="value">--</div>
+
+<div class="status">Ambulance On The Way</div>
+</div>
+
+<div class="box">
+<div class="label">Distance</div>
+<div id="distance" class="value">--</div>
+
+<div class="label" style="margin-top:10px;">Estimated Arrival</div>
+<div id="eta" class="value">--</div>
+</div>
+
+<div class="box">
+<div class="stats">
+<span>Total Nearby: <b id="totalAmb">0</b></span>
+<span>Available: <b id="availableAmb">0</b></span>
+</div>
+</div>
+
+<button id="bookBtn" onclick="book()">Request Ambulance</button>
+
+<div id="timer"></div>
+
+</div>
+</div>
+
+<script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+
+<!-- ✅ ROTATION PLUGIN -->
+<script src="https://unpkg.com/leaflet-rotatedmarker/leaflet.rotatedMarker.js"></script>
+
+<script>
+
+const map = L.map('map').setView([12.96,77.60],13);
+
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png')
+.addTo(map);
+
+/* 📍 STATIC ICON */
+const staticIcon = L.icon({
+    iconUrl: 'https://cdn-icons-png.flaticon.com/512/484/484167.png',
+    iconSize: [30,30]
+});
+
+/* 🚑 MOVING ICON (SAME AS YOURS) */
+const movingIcon = L.icon({
+    iconUrl: 'https://freesvg.org/img/ambulans-romus-01.png',
+    iconSize: [45,45],
+    iconAnchor: [22,22] // FIX ALIGNMENT
+});
+
+let userLat,userLng;
+let routeCoords=[];
+let marker;
+let totalSeconds=0;
+
+async function load(){
+
+navigator.geolocation.getCurrentPosition(async(pos)=>{
+
+userLat = pos.coords.latitude;
+userLng = pos.coords.longitude;
+
+L.marker([userLat,userLng]).addTo(map).bindPopup("You");
+
+/* ALL AMBULANCES */
+const res = await fetch("http://localhost:5196/api/Ambulance");
+const ambulances = await res.json();
+
+let availableCount = 0;
+
+ambulances.forEach(a=>{
+if(a.status === "Available") availableCount++;
+
+L.marker([a.latitude,a.longitude],{icon: staticIcon})
+.addTo(map)
+.bindPopup(a.vehicleNumber);
+});
+
+document.getElementById("totalAmb").innerText = ambulances.length;
+document.getElementById("availableAmb").innerText = availableCount;
+
+/* NEAREST */
+const dispatch = await fetch(`http://localhost:5196/api/Ambulance/dispatch?lat=${userLat}&lng=${userLng}`);
+const data = await dispatch.json();
+
+document.getElementById("vehicle").innerText = data.vehicleNumber;
+
+const ambLat = data.location.latitude;
+const ambLng = data.location.longitude;
+
+/* ROUTE */
+const r = await fetch(
+`https://router.project-osrm.org/route/v1/driving/${ambLng},${ambLat};${userLng},${userLat}?overview=full&geometries=geojson`
+);
+
+const route = await r.json();
+
+routeCoords = route.routes[0].geometry.coordinates.map(c=>[c[1],c[0]]);
+
+L.polyline(routeCoords,{color:'blue',weight:6}).addTo(map);
+
+/* INFO */
+const dist = (route.routes[0].distance/1000).toFixed(2);
+const timeMin = route.routes[0].duration/60;
+
+document.getElementById("distance").innerText = dist + " km";
+document.getElementById("eta").innerText = timeMin.toFixed(1) + " mins";
+
+totalSeconds = Math.floor(route.routes[0].duration);
+
+/* MOVING AMBULANCE */
+marker = L.marker([ambLat,ambLng],{icon:movingIcon}).addTo(map);
+
+});
+}
+
+/* 🚑 BOOK */
+function book(){
+
+document.getElementById("bookBtn").style.display="none";
+
+let index=0;
+let seconds=totalSeconds;
+
+/* TIMER */
+const timer = setInterval(()=>{
+
+let m = Math.floor(seconds/60);
+let s = seconds%60;
+
+document.getElementById("timer").innerText =
+` ${m}:${s<10?'0':''}${s}`;
+
+seconds--;
+
+if(seconds<=0){
+clearInterval(timer);
+document.getElementById("timer").innerText="Ambulance Arrived";
+}
+
+},1000);
+
+/* 🚑 SMOOTH + ROTATED MOVEMENT */
+const totalPoints = routeCoords.length;
+const intervalTime = (totalSeconds * 1000) / totalPoints;
+
+const move = setInterval(()=>{
+
+if(index >= totalPoints - 1){
+clearInterval(move);
+return;
+}
+
+const current = routeCoords[index];
+const next = routeCoords[index + 1];
+
+const angle = Math.atan2(
+next[1] - current[1],
+next[0] - current[0]
+) * 180 / Math.PI;
+
+marker.setLatLng(current);
+marker.setRotationAngle(angle + 270); // FIX ROTATION
+
+index++;
+
+}, intervalTime);
+
+}
+
+load();
+
+</script>
+
+</body>
+</html>

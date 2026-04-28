@@ -1,0 +1,8 @@
+bin/
+obj/
+.vs/
+*.user
+*.db
+*.log
+node_modules/
+.envgit add .
